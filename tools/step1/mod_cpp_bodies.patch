@@ -1,0 +1,78 @@
+--- a/src/Mod/Mod.cpp
++++ b/src/Mod/Mod.cpp
+@@ -106,6 +106,7 @@
+ #include "MCDPatch.h"
+ #include "StatString.h"
+ #include "RuleGlobe.h"
++#include "RuleBody.h"
+ #include "RuleVideo.h"
+ #include "RuleConverter.h"
+ #include "RuleSoldierTransformation.h"
+@@ -608,6 +609,10 @@
+ 	delete _muteMusic;
+ 	delete _muteSound;
+ 	delete _globe;
++	for (auto& pair : _bodies)
++	{
++		delete pair.second;
++	}
+ 	delete _converter;
+ 	delete _scriptGlobal;
+ 	for (auto& pair : _fonts)
+@@ -3548,6 +3553,29 @@
+ 	{
+ 		_globe->load(reader["globe"], this);
+ 	}
++	if (const auto& bodiesReader = reader["bodies"])
++	{
++		for (const auto& bodyReader : bodiesReader.children())
++		{
++			std::string bodyId = bodyReader["type"].readVal<std::string>();
++			if (bodyId.empty())
++			{
++				continue;
++			}
++			RuleBody* body = nullptr;
++			auto it = _bodies.find(bodyId);
++			if (it != _bodies.end())
++			{
++				body = it->second;
++			}
++			else
++			{
++				body = new RuleBody(bodyId);
++				_bodies[bodyId] = body;
++			}
++			body->load(bodyReader, this);
++		}
++	}
+ 	if (reader["converter"])
+ 	{
+ 		_converter->load(reader["converter"]);
+@@ -5219,6 +5247,26 @@
+ RuleGlobe *Mod::getGlobe() const
+ {
+ 	return _globe;
++}
++
++/**
++ * Gets the rules for a body (planet or moon) other than the default Earth globe.
++ * @param id Body ID.
++ * @return Pointer to body rules, or nullptr if unknown.
++ */
++const RuleBody *Mod::getBody(const std::string &id) const
++{
++	auto it = _bodies.find(id);
++	return it != _bodies.end() ? it->second : nullptr;
++}
++
++/**
++ * Gets all bodies defined by the "bodies:" list (Earth is not included).
++ * @return Map of body ID to body rules.
++ */
++const std::map<std::string, RuleBody*> &Mod::getBodies() const
++{
++	return _bodies;
+ }
+ 
+ /**
