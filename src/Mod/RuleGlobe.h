@@ -58,6 +58,13 @@ public:
 	/// Gets all the terrains for a specific deployment.
 	std::vector<std::string> getTerrains(const std::string &deployment) const;
 
+	/// Gets the polygon containing a polar point (headless; no Globe needed).
+	Polygon *getPolygonFromLonLat(double lon, double lat) const;
+	/// Checks if a polar point is inside the globe's landmass.
+	bool insideLand(double lon, double lat) const;
+	/// Checks if a polar point is inside a fakeUnderwater texture.
+	bool insideFakeUnderwaterTexture(double lon, double lat) const;
+
 	/// Raw data.
 	const std::map<int, Texture*> &getTexturesRaw() const { return _textures; }
 };

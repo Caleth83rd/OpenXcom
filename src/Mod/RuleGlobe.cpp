@@ -17,6 +17,7 @@
  * along with OpenXcom.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include "RuleGlobe.h"
+#include <cmath>
 #include <SDL_endian.h>
 #include "../Engine/Exception.h"
 #include "Polygon.h"
@@ -238,6 +239,98 @@ std::vector<std::string> RuleGlobe::getTerrains(const std::string &deployment) c
 		}
 	}
 	return terrains;
+}
+
+/**
+ * Finds the polygon containing a polar point, using only the globe rules.
+ * Same test as Globe::getPolygonFromLonLat, without needing a rendered Globe.
+ * @param lon Longitude of the point.
+ * @param lat Latitude of the point.
+ * @return Polygon containing the point, or NULL.
+ */
+Polygon *RuleGlobe::getPolygonFromLonLat(double lon, double lat) const
+{
+	const double zDiscard = 0.75f;
+	double coslat = cos(lat);
+	double sinlat = sin(lat);
+
+	for (auto* polygon : _polygons)
+	{
+		double x, y, z, x2, y2;
+		double clat, clon;
+		z = 0;
+		for (int j = 0; j < polygon->getPoints(); ++j)
+		{
+			z = coslat * cos(polygon->getLatitude(j)) * cos(polygon->getLongitude(j) - lon) + sinlat * sin(polygon->getLatitude(j));
+			if (z < zDiscard) break; //discarded
+		}
+		if (z < zDiscard) continue; //discarded
+
+		bool odd = false;
+
+		clat = polygon->getLatitude(0); //initial point
+		clon = polygon->getLongitude(0);
+		x = cos(clat) * sin(clon - lon);
+		y = coslat * sin(clat) - sinlat * cos(clat) * cos(clon - lon);
+
+		for (int j = 0; j < polygon->getPoints(); ++j)
+		{
+			int k = (j + 1) % polygon->getPoints(); //index of next point in poly
+			clat = polygon->getLatitude(k);
+			clon = polygon->getLongitude(k);
+
+			x2 = cos(clat) * sin(clon - lon);
+			y2 = coslat * sin(clat) - sinlat * cos(clat) * cos(clon - lon);
+			if (((y > 0) != (y2 > 0)) && (0 < (x2 - x) * (0 - y) / (y2 - y) + x))
+				odd = !odd;
+			x = x2;
+			y = y2;
+		}
+		if (odd) return polygon;
+	}
+	return NULL;
+}
+
+/**
+ * Checks if a polar point is inside the globe's landmass.
+ * @param lon Longitude of the point.
+ * @param lat Latitude of the point.
+ * @return True if it's inside, False if it's outside.
+ */
+bool RuleGlobe::insideLand(double lon, double lat) const
+{
+	auto* polygon = getPolygonFromLonLat(lon, lat);
+	if (!polygon)
+	{
+		return false;
+	}
+	auto* textureRule = getTexture(polygon->getTexture());
+	if (textureRule && textureRule->isCosmeticOcean())
+	{
+		return false;
+	}
+	return true;
+}
+
+/**
+ * Checks if a polar point is inside the fakeUnderwater texture.
+ * @param lon Longitude of the point.
+ * @param lat Latitude of the point.
+ * @return True if it's inside, False if it's outside.
+ */
+bool RuleGlobe::insideFakeUnderwaterTexture(double lon, double lat) const
+{
+	auto* polygon = getPolygonFromLonLat(lon, lat);
+	if (!polygon)
+	{
+		return false;
+	}
+	auto* textureRule = getTexture(polygon->getTexture());
+	if (textureRule && textureRule->isFakeUnderwater())
+	{
+		return true;
+	}
+	return false;
 }
 
 }
