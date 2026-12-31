@@ -1,0 +1,61 @@
+--- a/src/Savegame/Target.h
++++ b/src/Savegame/Target.h
+@@ -39,6 +39,8 @@
+ 	double _lon, _lat;
+ 	int _id;
+ 	std::string _name;
++	/// Body (planet or moon) this target is on; empty means the default body (Earth).
++	std::string _body;
+ 	std::vector<MovingTarget*> _followers;
+ 	/// Creates a target.
+ 	Target();
+@@ -83,8 +85,19 @@
+ 	std::vector<Craft*> getCraftFollowers() const;
+ 	/// Gets the target's UFO followers.
+ 	std::vector<Ufo*> getUfoFollowers() const;
+-	/// Gets the distance to another target.
+-	double getDistance(const Target *target) const { return getDistance(target->getLongitude(), target->getLatitude()); }
++	/// Distance returned between targets on different bodies (greater than any great-circle distance).
++	static constexpr double DISTANCE_UNREACHABLE = 6.283185307179586;
++	/// Gets the ID of the body this target is on (empty = default body).
++	const std::string &getBody() const { return _body; }
++	/// Sets the ID of the body this target is on.
++	void setBody(const std::string &body) { _body = body; }
++	/// Gets the distance to another target (DISTANCE_UNREACHABLE if on a different body).
++	double getDistance(const Target *target) const
++	{
++		if (_body != target->_body)
++			return DISTANCE_UNREACHABLE;
++		return getDistance(target->getLongitude(), target->getLatitude());
++	}
+ 	/// Gets the distance to another position.
+ 	double getDistance(double lon, double lat) const;
+ };
+--- a/src/Savegame/Target.cpp
++++ b/src/Savegame/Target.cpp
+@@ -58,6 +58,7 @@
+ 	reader.tryRead("lat", _lat);
+ 	reader.tryRead("id", _id);
+ 	reader.tryRead("name", _name);
++	reader.tryRead("body", _body);
+ }
+ 
+ /**
+@@ -73,6 +74,8 @@
+ 		writer.write("id", _id);
+ 	if (!_name.empty())
+ 		writer.write("name", _name);
++	if (!_body.empty())
++		writer.write("body", _body);
+ }
+ 
+ /**
+@@ -86,6 +89,8 @@
+ 	writer.write("lat", _lat);
+ 	writer.write("type", getType());
+ 	writer.write("id", _id);
++	if (!_body.empty())
++		writer.write("body", _body);
+ }
+ 
+ /**
