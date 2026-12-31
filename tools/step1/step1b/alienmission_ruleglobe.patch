@@ -1,0 +1,65 @@
+--- a/src/Savegame/AlienMission.cpp
++++ b/src/Savegame/AlienMission.cpp
+@@ -167,7 +167,7 @@
+ 	return false;
+ }
+ 
+-void AlienMission::think(Game &engine, const Globe &globe)
++void AlienMission::think(Game &engine, const RuleGlobe &globe)
+ {
+ 	// if interrupted, don't generate any more UFOs or anything else
+ 	if (_interrupted || (_multiUfoRetaliationInProgress && !_rule.isMultiUfoRetaliationExtra()))
+@@ -465,7 +465,7 @@
+  * @param trajectory The rule for the desired trajectory.
+  * @return Pointer to the spawned UFO. If the mission does not desire to spawn a UFO, 0 is returned.
+  */
+-Ufo *AlienMission::spawnUfo(SavedGame &game, const Mod &mod, const Globe &globe, const MissionWave &wave, const UfoTrajectory &trajectory)
++Ufo *AlienMission::spawnUfo(SavedGame &game, const Mod &mod, const RuleGlobe &globe, const MissionWave &wave, const UfoTrajectory &trajectory)
+ {
+ 	auto logUfo = [](Ufo* u, SavedGame& g, AlienMission* a)
+ 	{
+@@ -716,7 +716,7 @@
+ 	return ufo;
+ }
+ 
+-void AlienMission::start(Game &engine, const Globe &globe, size_t initialCount)
++void AlienMission::start(Game &engine, const RuleGlobe &globe, size_t initialCount)
+ {
+ 	_nextWave = 0;
+ 	_nextUfoCounter = 0;
+@@ -840,7 +840,7 @@
+  * @param engine The game engine, required to get access to game data and game rules.
+  * @param globe The earth globe, required to get access to land checks.
+  */
+-void AlienMission::ufoReachedWaypoint(Ufo &ufo, Game &engine, const Globe &globe)
++void AlienMission::ufoReachedWaypoint(Ufo &ufo, Game &engine, const RuleGlobe &globe)
+ {
+ 	if (_interrupted)
+ 	{
+@@ -1245,7 +1245,7 @@
+  * @param ufo Required when making landing decisions on fake water.
+  * @return a set of lon and lat coordinates based on the criteria of the trajectory.
+  */
+-std::pair<double, double> AlienMission::getWaypoint(const MissionWave &wave, const UfoTrajectory &trajectory, const size_t nextWaypoint, const Globe &globe, const RuleRegion &region, const Ufo &ufo)
++std::pair<double, double> AlienMission::getWaypoint(const MissionWave &wave, const UfoTrajectory &trajectory, const size_t nextWaypoint, const RuleGlobe &globe, const RuleRegion &region, const Ufo &ufo)
+ {
+ 	if (trajectory.getZone(nextWaypoint) >= region.getMissionZones().size())
+ 	{
+@@ -1291,7 +1291,7 @@
+  * @param ufo Required when making landing decisions on fake water.
+  * @return a set of longitudinal and latitudinal coordinates.
+  */
+-std::pair<double, double> AlienMission::getLandPoint(const Globe &globe, const RuleRegion &region, size_t zone, const Ufo &ufo)
++std::pair<double, double> AlienMission::getLandPoint(const RuleGlobe &globe, const RuleRegion &region, size_t zone, const Ufo &ufo)
+ {
+ 	if (zone >= region.getMissionZones().size() || region.getMissionZones().at(zone).areas.size() == 0)
+ 	{
+@@ -1355,7 +1355,7 @@
+  * The point doesn't necessarily need to be inside the region boundaries.
+  * The point will be used to land a UFO, which immediately converts into a mission site, so it HAS to be on land (or fake water).
+  */
+-std::pair<double, double> AlienMission::getLandPointForMissionSite(const Globe& globe, const RuleRegion& region, size_t zone, int area, const Ufo& ufo)
++std::pair<double, double> AlienMission::getLandPointForMissionSite(const RuleGlobe& globe, const RuleRegion& region, size_t zone, int area, const Ufo& ufo)
+ {
+ 	// Full error report in case of corrupted saves and/or modding-related issues
+ 	// Note: checking only areas; zones were already checked earlier in getWaypoint()

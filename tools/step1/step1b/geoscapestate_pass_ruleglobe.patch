@@ -1,0 +1,67 @@
+--- a/src/Geoscape/GeoscapeState.cpp
++++ b/src/Geoscape/GeoscapeState.cpp
+@@ -1050,7 +1050,7 @@
+ 				size_t count = _game->getSavedGame()->getMissionSites()->size();
+ 				AlienMission *mission = ufo->getMission();
+ 				bool detected = ufo->getDetected();
+-				mission->ufoReachedWaypoint(*ufo, *_game, *_globe);
++				mission->ufoReachedWaypoint(*ufo, *_game, *_game->getMod()->getGlobe());
+ 				if (Options::oxceUfoLandingAlert && ufo->getStatus() == Ufo::LANDED && ufo->getDetected() && ufo->getLandId() != 0)
+ 				{
+ 					std::string msg = tr("STR_UFO_HAS_LANDED").arg(ufo->getName(_game->getLanguage()));
+@@ -1771,11 +1771,11 @@
+ 									}
+ 								}
+ 								mission->setMissionSiteZoneArea(targetArea);
+-								mission->start(*_game, *_globe);
++								mission->start(*_game, *_game->getMod()->getGlobe());
+ 								_game->getSavedGame()->getAlienMissions().push_back(mission);
+ 
+ 								// Start immediately
+-								mission->think(*_game, *_globe);
++								mission->think(*_game, *_game->getMod()->getGlobe());
+ 
+ 								// Reset counter
+ 								ab->setMinutesSinceLastHuntMissionGeneration(0);
+@@ -1889,7 +1889,7 @@
+ 	{
+ 		size_t abCount = _game->getSavedGame()->getAlienBases()->size();
+ 
+-		am->think(*_game, *_globe);
++		am->think(*_game, *_game->getMod()->getGlobe());
+ 
+ 		if (abCount < _game->getSavedGame()->getAlienBases()->size())
+ 		{
+@@ -2302,12 +2302,12 @@
+ {
+ public:
+ 	/// Store rules and game data references for later use.
+-	GenerateSupplyMission(Game &engine, const Globe &globe) : _engine(engine), _globe(globe) { /* Empty by design */ }
++	GenerateSupplyMission(Game &engine, const RuleGlobe &globe) : _engine(engine), _globe(globe) { /* Empty by design */ }
+ 	/// Check and spawn mission.
+ 	void operator()(AlienBase *base) const;
+ private:
+ 	Game &_engine;
+-	const Globe &_globe;
++	const RuleGlobe &_globe;
+ };
+ 
+ /**
+@@ -2758,7 +2758,7 @@
+ 
+ 	// Handle resupply of alien bases.
+ 	std::for_each(saveGame->getAlienBases()->begin(), saveGame->getAlienBases()->end(),
+-			  GenerateSupplyMission(*_game, *_globe));
++			  GenerateSupplyMission(*_game, *_game->getMod()->getGlobe()));
+ 
+ 	// Handle alien base detection (by xcom base facilities).
+ 	for (auto* alienBase : *_game->getSavedGame()->getAlienBases())
+@@ -4673,7 +4673,7 @@
+ 	mission->setRegion(targetRegion, *_game->getMod());
+ 	mission->setMissionSiteZoneArea(targetAreaNumber);
+ 	strategy.addMissionRun(command->getVarName());
+-	mission->start(*_game, *_globe, command->getDelay());
++	mission->start(*_game, *_game->getMod()->getGlobe(), command->getDelay());
+ 	_game->getSavedGame()->getAlienMissions().push_back(mission);
+ 	// if this flag is set, we want to delete it from the table so it won't show up again until the schedule resets.
+ 	if (command->getUseTable())
